@@ -1,0 +1,126 @@
+<!doctype html>
+<html lang="en"><head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Focus Tracker</title>
+<meta name="claude:search" content="A study focus timer and daily tracker. Run strict focus sessions, note what distracted you, log app screen time, and get fixes for your biggest distractions, with a seven-day chart and phone blocking setup steps.">
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:wght@400;600;800&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#eef1f8;--card:#fff;--ink:#17204a;--mute:#586089;--line:#cfd5e8;--acc:#2b45d4;--on:#fff;--hi:#e8a010;box-sizing:border-box;padding:env(safe-area-inset-top,0) 0 env(safe-area-inset-bottom,0)}
+@media(prefers-color-scheme:dark){:root:not([data-theme="light"]){color-scheme:dark;--bg:#0f1430;--card:#1a2147;--ink:#eef0fb;--mute:#a7aed3;--line:#333c6b;--acc:#93a3ff;--on:#0f1430;--hi:#ffc247}}
+:root[data-theme="dark"]{color-scheme:dark;--bg:#0f1430;--card:#1a2147;--ink:#eef0fb;--mute:#a7aed3;--line:#333c6b;--acc:#93a3ff;--on:#0f1430;--hi:#ffc247}
+*{box-sizing:border-box}html{scroll-padding-top:env(safe-area-inset-top,0)}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 'Bricolage Grotesque',system-ui,sans-serif}
+main{max-width:520px;margin:auto;padding:20px 16px}
+h1{font-size:1.4rem;margin:0}h2{font-size:1.15rem;margin:32px 0 10px}
+#clock{font-size:clamp(4rem,24vw,7rem);font-weight:800;text-align:center;font-variant-numeric:tabular-nums;line-height:1.1;margin:12px 0}
+.row{display:flex;gap:8px;flex-wrap:wrap;margin:8px 0}.row>*{flex:1}
+button,input,select{font:inherit;color:var(--ink);background:var(--card);border:1px solid var(--line);border-radius:8px;padding:10px;min-width:0}
+button{cursor:pointer}button.main,button[aria-pressed="true"]{background:var(--acc);color:var(--on);border-color:var(--acc);font-weight:600}
+:focus-visible{outline:3px solid var(--hi);outline-offset:2px}
+.stats{display:flex;justify-content:space-between;border-block:1px solid var(--line);padding:12px 0;margin-top:20px}
+.stats b{display:block;font-size:1.5rem}small,.mute{color:var(--mute)}
+.track{height:10px;background:var(--line);border-radius:5px;overflow:hidden}.track i{display:block;height:100%;background:var(--hi)}
+#week{display:flex;gap:8px;height:120px;align-items:flex-end;text-align:center}
+#week div{flex:1}#week i{display:block;background:var(--acc);border-radius:4px 4px 0 0}
+.box{background:var(--card);border-radius:10px;padding:12px;margin:8px 0}
+[hidden]{display:none!important}ol{padding-left:20px}
+</style></head><body><main>
+<h1>Focus Tracker</h1>
+<div id="clock">25:00</div>
+<p id="status" class="mute" aria-live="polite">Pick a length and start. Keep your phone screen on.</p>
+<div class="row" id="lens"></div>
+<div class="row"><button id="strict" aria-pressed="true">Strict mode on</button><button id="go" class="main">Start focus</button></div>
+<div id="ask" class="box" hidden><b>You left. What pulled you away?</b><div class="row" id="why"></div></div>
+
+<div class="stats"><div><b id="st">0m</b><small>studied today</small></div><div><b id="fo">0m</b><small>focused</small></div><div><b id="pc">–</b><small>focus score</small></div></div>
+<p><label>Daily goal (hours) <input id="goal" type="number" min="0.5" max="14" step="0.5" style="width:90px"></label></p>
+<div class="track"><i id="bar"></i></div><small id="goaltext"></small>
+
+<h2>Log your app time</h2>
+<p class="mute">Each night, copy the numbers from Digital Wellbeing (Android) or Screen Time (iPhone). Saving an app again replaces today’s number.</p>
+<div class="row"><select id="app" aria-label="App"></select><input id="mins" type="number" min="1" max="1440" placeholder="Minutes" aria-label="Minutes"><button id="add">Save</button></div>
+<div id="apps"></div>
+
+<h2>How to beat your biggest distraction</h2>
+<div id="tips" class="box"></div>
+
+<h2>Last 7 days (focused)</h2><div id="week"></div>
+
+<h2>Block distractions on your phone</h2>
+<div class="box"><b>Adult websites, Android</b><ol><li>Settings → search “Private DNS”.</li><li>Choose the hostname option and enter <b>family.cloudflare-dns.com</b></li><li>Save.</li></ol>
+<b>Adult websites, iPhone</b><ol><li>Settings → Screen Time → Content &amp; Privacy Restrictions, and turn it on.</li><li>App Store, Media, Web &amp; Games → Web Content → Limit Adult Websites.</li></ol>
+<b>Distracting apps</b><ol><li>Android: Digital Wellbeing → App timers or Focus mode.</li><li>iPhone: Screen Time → App Limits and Downtime.</li><li>Ask a friend or family member to set the passcode, so you can’t skip it.</li></ol><small>Menu names vary by phone. No filter catches everything.</small></div>
+</main>
+<script>
+const $=id=>document.getElementById(id),KEY='focus-v1';
+const APPS=['Instagram','YouTube','WhatsApp','Snapchat','Games','Browsing','Calls','Other'];
+const FIX={Instagram:['Set a 30 minute app timer.','Move it off your home screen and log out before studying.','Check it only after two finished sessions.'],
+YouTube:['Turn off autoplay and watch history.','Save study videos to one playlist and open only that.','Keep Shorts for after your goal.'],
+WhatsApp:['Mute groups and turn off previews.','Reply in two fixed slots a day.','Tell friends your study hours.'],
+Snapchat:['Turn off notifications, including streak reminders.','Set a 15 minute app timer.'],
+Games:['Play only after you reach your daily goal.','Uninstall on exam weeks.','Charge your phone away from your desk.'],
+Browsing:['Write down the one thing you are searching for before opening the browser.','Close all tabs before a session.'],
+Calls:['Turn on Do Not Disturb with exceptions for family.','Return calls during your break.'],
+Other:['Keep the phone in another room for one session.','Turn on Do Not Disturb.']};
+let d={days:{},goal:3,strict:true,len:25,run:null};
+try{Object.assign(d,JSON.parse(localStorage.getItem(KEY))||{})}catch(e){}
+const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(d))}catch(e){}};
+const key=t=>new Date(t).toLocaleDateString('en-CA');
+const day=k=>d.days[k||key(Date.now())]||={study:0,focus:0,why:{},apps:{}};
+const fmt=m=>{m=Math.round(m);return m<60?m+'m':Math.floor(m/60)+'h '+m%60+'m'};
+let gone=0,lock;
+function render(){
+ const t=day();$('st').textContent=fmt(t.study);$('fo').textContent=fmt(t.focus);
+ $('pc').textContent=t.study?Math.round(t.focus/t.study*100)+'%':'–';
+ const p=t.focus/(d.goal*60);$('bar').style.width=Math.min(100,p*100)+'%';
+ $('goaltext').textContent=p>=1?'Goal reached.':fmt(d.goal*60-t.focus)+' of focus left today';
+ $('apps').innerHTML=Object.entries(t.apps).sort((a,b)=>b[1]-a[1]).map(([a,m])=>`<p style="margin:10px 0 2px">${a}: ${fmt(m)}</p><div class="track"><i style="width:${Math.min(100,m/Math.max(...Object.values(t.apps))*100)}%"></i></div>`).join('')||'<p class="mute">No apps logged today.</p>';
+ const sc={};for(const a in t.apps)sc[a]=t.apps[a];for(const a in t.why)sc[a]=(sc[a]||0)+t.why[a]*15;
+ const top=Object.keys(sc).sort((a,b)=>sc[b]-sc[a])[0];
+ $('tips').innerHTML=top?`<b>${top}</b> ${t.why[top]?'pulled you away '+t.why[top]+' time(s) today':'takes the most time today'}.<ul>${(FIX[top]||FIX.Other).map(x=>'<li>'+x+'</li>').join('')}</ul>`:'Finish a session or log an app to see your fix.';
+ $('week').innerHTML='';const v=[...Array(7)].map((_,i)=>{const x=new Date();x.setDate(x.getDate()-6+i);return[x,d.days[key(x)]?.focus||0]});
+ const max=Math.max(60,...v.map(a=>a[1]));
+ v.forEach(([x,m])=>$('week').insertAdjacentHTML('beforeend',`<div><small>${m?fmt(m):''}</small><i style="height:${m/max*70}px"></i><small>${x.toLocaleDateString('en',{weekday:'short'})}</small></div>`));
+ [...$('lens').children].forEach(b=>b.setAttribute('aria-pressed',+b.dataset.m===d.len));
+ $('strict').setAttribute('aria-pressed',d.strict);$('strict').textContent=d.strict?'Strict mode on':'Strict mode off';
+ $('go').textContent=d.run?'End session':'Start focus';$('strict').disabled=!!d.run;
+ if(!d.run)$('clock').textContent=d.len+':00';
+}
+function finish(done){
+ const r=d.run;if(!r)return;const el=(r.last-r.start)/60000,t=day();
+ const focus=Math.max(0,Math.min(r.len,el-r.away/60000));
+ t.study+=Math.max(el,focus);t.focus+=focus;d.run=null;gone=0;save();lock?.release().catch(()=>{});
+ $('status').textContent=done?`Session done. ${fmt(focus)} focused. Take a 5 minute break.`:`Saved ${fmt(focus)} of focus.`;
+ if(done)navigator.vibrate?.([300,100,300]);render();
+}
+function tick(){
+ const r=d.run;if(!r||gone||document.hidden)return;r.last=Date.now();
+ const left=r.len*60-(r.last-r.start-r.away)/1000;
+ if(left<=0)return finish(true);
+ $('clock').textContent=Math.floor(left/60)+':'+String(Math.floor(left%60)).padStart(2,'0');save();
+}
+function back(){
+ const r=d.run;if(!r||!gone)return;const ms=Date.now()-gone;gone=0;
+ if(d.strict&&ms>3000){
+  r.away+=Math.min(ms,9e5);$('ask').hidden=false;
+  if(ms>9e5){r.last+=9e5;return finish(false)}
+  $('status').textContent=`You were away ${Math.ceil(ms/1000)} seconds. The timer paused.`;
+ }
+ tick();
+}
+async function wake(){try{lock=await navigator.wakeLock.request('screen')}catch(e){}}
+document.addEventListener('visibilitychange',()=>{if(!d.run)return;if(document.hidden){gone=Date.now();d.run.last=gone;save()}else{back();if(d.run)wake()}});
+$('go').onclick=()=>{if(d.run){d.run.last=Date.now();return finish(false)}
+ d.run={start:Date.now(),last:Date.now(),away:0,len:d.len};save();wake();$('ask').hidden=true;
+ $('status').textContent=d.strict?'Stay on this page. Leaving pauses the timer.':'Relaxed mode: study from books or another app.';render();tick()};
+$('strict').onclick=()=>{d.strict=!d.strict;save();render()};
+[15,25,45,60].forEach(m=>{const b=document.createElement('button');b.textContent=m+' min';b.dataset.m=m;b.onclick=()=>{if(!d.run){d.len=m;save();render()}};$('lens').append(b)});
+APPS.forEach(a=>{$('app').add(new Option(a));const b=document.createElement('button');b.textContent=a;b.style.flex='1 0 28%';b.onclick=()=>{const w=day().why;w[a]=(w[a]||0)+1;$('ask').hidden=true;save();render()};$('why').append(b)});
+$('add').onclick=()=>{const m=+$('mins').value;if(m>0&&m<=1440){day().apps[$('app').value]=m;$('mins').value='';save();render()}};
+$('goal').value=d.goal;$('goal').onchange=e=>{const g=+e.target.value;if(g>0&&g<=14){d.goal=g;save();render()}};
+render();
+if(d.run){gone=d.run.last;back()}
+setInterval(tick,1000);
+</script>
+</body></html>
